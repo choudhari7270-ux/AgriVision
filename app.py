@@ -1,19 +1,36 @@
 
+import os
+
+# Limit TensorFlow resource usage on the server
+os.environ["CUDA_VISIBLE_DEVICES"] = "-1"
+os.environ["TF_NUM_INTRAOP_THREADS"] = "1"
+os.environ["TF_NUM_INTEROP_THREADS"] = "1"
+os.environ["OMP_NUM_THREADS"] = "1"
+
 from flask import Flask, render_template, request
 import tensorflow as tf
 import numpy as np
 from PIL import Image
-import os
 import tempfile
 
 app = Flask(__name__)
 
-# Load the multi-crop model
-model = tf.keras.models.load_model(
-    "models/multicrop_model.keras"
-)
-
 IMAGE_SIZE = (128, 128)
+
+# Load model only when prediction is requested
+model = None
+
+def get_model():
+    global model
+
+    if model is None:
+        model = tf.keras.models.load_model(
+            "models/multicrop_model.keras",
+            compile=False
+        )
+
+    return model
+
 
 # Classes must remain in the exact training order
 CLASS_INFO = {
@@ -160,7 +177,7 @@ def predict():
     temp_path = None
 
     try:
-        # Save upload temporarily
+        # Save uploaded image temporarily
         with tempfile.NamedTemporaryFile(
             suffix=".jpg",
             delete=False
@@ -168,15 +185,21 @@ def predict():
             temp_path = temp_file.name
             uploaded_file.save(temp_path)
 
-        # Prepare image for prediction
+        # Prepare image
         image = Image.open(temp_path).convert("RGB")
         image = image.resize(IMAGE_SIZE)
 
         image_array = np.array(image, dtype=np.float32)
         image_array = np.expand_dims(image_array, axis=0)
 
+        # Load model only when needed
+        current_model = get_model()
+
         # Predict category
-        predictions = model.predict(image_array, verbose=0)
+        predictions = current_model.predict(
+            image_array,
+            verbose=0
+        )
 
         predicted_index = int(np.argmax(predictions[0]))
         confidence = float(predictions[0][predicted_index]) * 100
