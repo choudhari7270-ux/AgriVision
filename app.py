@@ -1,10 +1,8 @@
 
 import os
 
-# Limit TensorFlow resource usage on the server
+# Limit resource usage
 os.environ["CUDA_VISIBLE_DEVICES"] = "-1"
-os.environ["TF_NUM_INTRAOP_THREADS"] = "1"
-os.environ["TF_NUM_INTEROP_THREADS"] = "1"
 os.environ["OMP_NUM_THREADS"] = "1"
 
 from flask import Flask, render_template, request
@@ -17,19 +15,27 @@ app = Flask(__name__)
 
 IMAGE_SIZE = (128, 128)
 
-# Load model only when prediction is requested
-model = None
+# TensorFlow Lite model
+interpreter = None
+input_details = None
+output_details = None
+
 
 def get_model():
-    global model
+    global interpreter, input_details, output_details
 
-    if model is None:
-        model = tf.keras.models.load_model(
-            "models/multicrop_model.keras",
-            compile=False
+    if interpreter is None:
+        interpreter = tf.lite.Interpreter(
+            model_path="models/multicrop_model.tflite",
+            num_threads=1
         )
 
-    return model
+        interpreter.allocate_tensors()
+
+        input_details = interpreter.get_input_details()
+        output_details = interpreter.get_output_details()
+
+    return interpreter
 
 
 # Classes must remain in the exact training order
@@ -192,13 +198,19 @@ def predict():
         image_array = np.array(image, dtype=np.float32)
         image_array = np.expand_dims(image_array, axis=0)
 
-        # Load model only when needed
+        # Get TensorFlow Lite interpreter
         current_model = get_model()
 
-        # Predict category
-        predictions = current_model.predict(
-            image_array,
-            verbose=0
+        # Run prediction
+        current_model.set_tensor(
+            input_details[0]["index"],
+            image_array
+        )
+
+        current_model.invoke()
+
+        predictions = current_model.get_tensor(
+            output_details[0]["index"]
         )
 
         predicted_index = int(np.argmax(predictions[0]))
