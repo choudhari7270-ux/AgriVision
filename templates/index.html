@@ -1,0 +1,100 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>AgriVision | Smart Plant Health</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <!-- NAVIGATION BAR -->
+    <header class="navbar">
+
+        <a href="/" class="logo">
+            Agri<span>Vision</span>
+        </a>
+
+        <nav>
+            <a href="/">Home</a>
+            <a href="/disease-info">Disease Library</a>
+        </nav>
+
+    </header>
+
+
+    <!-- HOMEPAGE HERO SECTION -->
+    <main class="hero">
+
+        <section class="hero-content">
+
+            <span class="eyebrow">
+                AI-POWERED AGRICULTURE
+            </span>
+
+            <h1>
+                Understand Your<br>
+                Plant's Health.
+            </h1>
+
+            <p>
+                Discover potential plant diseases affecting
+                tomato, potato and pepper crops using artificial
+                intelligence. Upload a leaf image and let
+                AgriVision analyse it.
+            </p>
+
+
+            <!-- IMAGE UPLOAD FORM -->
+            <form action="/predict"
+                  method="POST"
+                  enctype="multipart/form-data"
+                  class="upload-form">
+
+                <label for="leaf_image">
+                    Choose a plant leaf image
+                </label>
+
+                <input
+                    type="file"
+                    id="leaf_image"
+                    name="leaf_image"
+                    accept=".jpg,.jpeg,.png,.webp"
+                    required
+                >
+
+                <button type="submit">
+                    Analyse Leaf →
+                </button>
+
+            </form>
+
+
+            <!-- ERROR MESSAGE -->
+            {% if error %}
+
+                <p class="error">
+                    {{ error }}
+                </p>
+
+            {% endif %}
+
+
+            <!-- DISCLAIMER -->
+            <p class="disclaimer">
+                Educational AI estimate. Not a substitute
+                for expert agricultural assessment.
+            </p>
+
+        </section>
+
+    </main>
+
+</body>
+</html>
